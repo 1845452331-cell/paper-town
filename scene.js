@@ -59,9 +59,15 @@ const GARDEN = { x0: -26, x1: -10, z0: -4, z1: 8 };
 const HERO_AT = [-11.6, 7.6];
 const TRAIN_AT = [14, -17.7];
 
+// phones and tablets: print at 0.6 (a third of the pixels), so the same world fits in their memory and builds sooner,
+// and bring the lens closer on a tall frame, which would otherwise show half a screen of blurred foreground.
+// ?full forces the desktop quality on a phone
+const MOBILE = typeof matchMedia === 'function' && (matchMedia('(pointer: coarse)').matches || innerWidth < 700) && !new URLSearchParams(location.search).has('full');
+const RES0 = MOBILE ? 0.6 : 1;
+
 const H = createHarness({
   ground: C.ground, stock: '#f8f1e4',
-  view: { pitch: 47, dist: 66, fov: 26, target: [0, 1.5, -5], follow: [9.3, -9] },
+  view: { pitch: 47, dist: 66, fov: 26, target: [0, 1.5, -5], follow: [9.3, -9], ...(MOBILE ? { closer: 1.6 } : {}) },
   testView: { dist: 38, target: [-10, 1.5, 2] },
   bounds: { x0: -64, x1: 64, z0: -62, z1: 38 },
   play: true, subject: HERO_AT, focus: [BRIDGE.x, 1.5, BRIDGE.z - 2], heroHeight: 4.2,
@@ -71,7 +77,7 @@ const H = createHarness({
   autoOpen: false,   // the world rises on a cue (and the cover opens it), so a click never folds it by accident
 });
 const { walk, flags } = H;
-let RES = 1;
+let RES = RES0;
 const popup = (pts, paint, o = {}) => H.popup(pts, paint, { res: RES, ...o });
 
 // ---- 2. the printed ground ------------------------------------------------------------------------------------------
@@ -539,7 +545,7 @@ function buildWorld() {
   // the ring the walk can bring into view (after the overview, so the overview's own draws never change): a sparser,
   // coarser-print scatter than the overview's, since it is only ever seen beside the town, never in the hero's close view
   const ring = (x, z, m, y) => H.inReach(x, z, 0.02, y) && !H.inFrame(x, z, m, y);
-  RES = 0.6; fillGroups(ring, 4.4); fillSmall(ring, -36, 44, 3.6); RES = 1;
+  RES = Math.min(RES0, 0.6); fillGroups(ring, 4.4); fillSmall(ring, -36, 44, 3.6); RES = RES0;
 }
 
 // ---- 7. the game: the HUD, the four townsfolk's quizzes, the word cards (DOM over the canvas) ------------------------

@@ -146,7 +146,9 @@ const EDGES = [['g0', 'g1'], ['g0', 'b0'], ['g1', 'b0'], ['b0', 'b1'], ['b1', 'b
 export function createGame(H, { interact, cards, lamps, halos = [], train, railLine, lines, life, flags }) {
   const Q = new URLSearchParams(location.search);
   const CAPTURE = Q.has('capture') && !Q.has('hud');       // captures and measurements see the bare world
-  const hud = $('#hud'), cover = $('#cover'), bubble = $('#bubble'), quiz = $('#quiz'), panel = $('#panel'), result = $('#result');
+  const hud = $('#hud'), cover = $('#cover'), bubble = $('#bubble'), quiz = $('#quiz'), panel = $('#panel'), result = $('#result'), actBtn = $('#act');
+  const TOUCH = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+  const KEY = TOUCH ? '点右下角红钮' : '按 <kbd>E</kbd>';
   const state = { level: Q.get('lv') === 'CET-6' ? 'CET-6' : 'CET-4', score: 0, done: { arthur: 0, mia: 0, clara: 0, henry: 0, nova: 0, leo: 0 }, got: [], tips: [], sound: true, zone: 'garden', started: false, lamps: 0, finished: false, sel: 0 };
   const levelIndex = (id) => LEVELS.findIndex((L) => L.id === id);
   const unlocked = (i) => LEVELS.slice(0, i).every((L) => state.done[L.id] >= QCOUNT[L.id]);
@@ -399,8 +401,8 @@ export function createGame(H, { interact, cards, lamps, halos = [], train, railL
   });
 
   // ---- the things you can talk to ---------------------------------------------------------------------------------------
-  const promptOf = (it) => it.kind === 'npc' ? `按 <kbd>E</kbd> 与 <em>${NPC[it.id].name}</em> 对话 · ${NPC[it.id].job}（${state.done[it.id]}/${QCOUNT[it.id]}）`
-    : it.kind === 'fox' ? '小狐狸在看你：再走近一点，它会跳起来说一句英文' : `按 <kbd>E</kbd> 看看 <em>${THINGS[it.id][0]}</em>`;
+  const promptOf = (it) => it.kind === 'npc' ? `${KEY} 与 <em>${NPC[it.id].name}</em> 对话 · ${NPC[it.id].job}（${state.done[it.id]}/${QCOUNT[it.id]}）`
+    : it.kind === 'fox' ? '小狐狸在看你：再走近一点，它会跳起来说一句英文' : `${KEY} 看看 <em>${THINGS[it.id][0]}</em>`;
   const cheer = () => {
     const it = interact.find((q) => q.id === 'fox'); if (!it) return;
     const t = state.tips.length % TIPS.length; state.tips.push(t); foxCool = 9;
@@ -437,6 +439,23 @@ export function createGame(H, { interact, cards, lamps, halos = [], train, railL
     for (const it of interact) { const y = it.kind === 'npc' ? 2.4 : 1.1; v.set(it.x, y, it.z).project(H.camera); const sx = (v.x * 0.5 + 0.5) * innerWidth, sy = (-v.y * 0.5 + 0.5) * innerHeight, d = Math.hypot(sx - e.clientX, sy - e.clientY); if (d < bd) { bd = d; best = it; } }
     if (best) act(best);
   });
+  // ---- touch: the paper stick steers him, the round button is the E key (tapping a townsperson on the canvas works too)
+  const stick = $('#stick');
+  if (TOUCH && stick && actBtn) {
+    const knob = stick.querySelector('i');
+    let sid = null, cx = 0, cy = 0;
+    const move = (e) => {
+      const dx = e.clientX - cx, dy = e.clientY - cy, l = Math.hypot(dx, dy), k = l ? Math.min(l, 38) / l : 0;
+      knob.style.transform = `translate(${(dx * k).toFixed(1)}px, ${(dy * k).toFixed(1)}px)`;
+      routeState = null;                                    // a hand on the stick ends the guide route
+      if (l < 8) window.__papercraft?.steer(null); else window.__papercraft?.steer(dx, dy);
+    };
+    stick.addEventListener('pointerdown', (e) => { sid = e.pointerId; try { stick.setPointerCapture(sid); } catch { /* older browsers */ } const b = stick.getBoundingClientRect(); cx = b.left + b.width / 2; cy = b.top + b.height / 2; move(e); e.preventDefault(); });
+    stick.addEventListener('pointermove', (e) => { if (e.pointerId === sid) { move(e); e.preventDefault(); } });
+    const end = (e) => { if (e.pointerId !== sid) return; sid = null; knob.style.transform = ''; window.__papercraft?.steer(null); };
+    stick.addEventListener('pointerup', end); stick.addEventListener('pointercancel', end);
+    actBtn.addEventListener('click', () => { if (hudOn() && quiz.hidden) act(near); });
+  }
   $('#tools').addEventListener('click', (e) => {
     const act2 = e.target.closest('button')?.dataset.act; if (!act2) return;
     if (act2 === 'map') { if (panel.hidden || !panel.querySelector('svg')) drawMap(); panel.hidden = !panel.hidden; }
@@ -467,7 +486,7 @@ export function createGame(H, { interact, cards, lamps, halos = [], train, railL
     if (e.target.closest('#go')) {
       cover.hidden = true; state.started = true; hud.hidden = false; refresh();
       const L = LEVELS[state.sel];
-      say(`WASD / 方向键 行走，拖动环顾。第 ${state.sel + 1} 关：<em>${L.title}</em>，跟着石板路去找 <em>${NPC[L.id].name}</em>。`, 7);
+      say(`${TOUCH ? '拖动左下摇杆行走，拖动画面环顾' : 'WASD / 方向键 行走，拖动环顾'}。第 ${state.sel + 1} 关：<em>${L.title}</em>，跟着石板路去找 <em>${NPC[L.id].name}</em>。`, 7);
       goTo(L.zone);
     }
   });
@@ -495,6 +514,7 @@ export function createGame(H, { interact, cards, lamps, halos = [], train, railL
     let best = null, bd = 1e9;
     for (const it of interact) { const d = Math.hypot(p.x - it.x, p.z - it.z), r = it.kind === 'npc' ? 3.0 : it.kind === 'fox' ? 3.4 : 2.6; if (d < r && d < bd) { bd = d; best = it; } }
     if (best !== near) { near = best; if (near) sticky(promptOf(near)); else clearSticky(); } else if (near && quiz.hidden) sticky(promptOf(near));
+    actBtn?.classList.toggle('off', !near);
     foxCool -= dt;
     if (near && near.kind === 'fox' && foxCool <= 0 && quiz.hidden) cheer();
     // the zone name follows the hero

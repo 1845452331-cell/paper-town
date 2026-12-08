@@ -100,6 +100,70 @@
   .big.ghost { color: var(--ink); background: var(--paper2); box-shadow: 0 2px 0 var(--line); }
   #cover .go { margin-top: 12px; }
   #cover .big { font-size: 18px; padding: 9px 30px; }
+  #cover .sheet, #result .sheet { box-sizing: border-box; }
+  #cover { overflow: auto; padding: 10px; box-sizing: border-box; }
+  #cover .sheet { margin: auto; max-height: calc(100dvh - 20px); overflow: auto; }
+
+  /* ---- the opening card: it paints at once and keeps moving on the compositor while the world is being built ---- */
+  #boot { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: 16px; box-sizing: border-box; overflow: auto;
+    background: radial-gradient(120% 90% at 50% 20%, #f6efdc 0%, #e9e2c0 55%, #cdd0a2 100%); color: var(--ink); transition: opacity 0.6s ease;
+    font-family: "KaiTi", "STKaiti", "Kaiti SC", "Songti SC", Georgia, 'Times New Roman', serif; }
+  #boot.gone { opacity: 0; pointer-events: none; }
+  #boot .card { width: min(360px, 100%); margin: auto; box-sizing: border-box; padding: 26px 22px 24px; border-radius: 20px; text-align: center;
+    background: var(--paper); border: 1.5px solid var(--line); box-shadow: 0 3px 0 var(--line), 0 12px 26px rgba(60, 40, 20, 0.22);
+    animation: bootrise 0.9s cubic-bezier(.2, .9, .3, 1.15) both; }
+  @keyframes bootrise { from { transform: translateY(26px) rotate(-2deg) scale(0.94); opacity: 0; } to { transform: none; opacity: 1; } }
+  #boot h1 { margin: 0; font-size: 30px; font-weight: normal; letter-spacing: 2px; }
+  #boot .sub { color: #8a6f52; font-size: 14px; margin: 4px 0 16px; letter-spacing: 1px; }
+  #boot .fold { display: flex; gap: 10px; justify-content: center; margin: 4px 0 18px; perspective: 260px; }
+  #boot .fold i { width: 30px; height: 38px; border-radius: 5px; background: #fffaf0; border: 1.5px solid var(--line); box-shadow: 0 2px 0 var(--line);
+    will-change: transform, opacity; animation: bootflip 1.5s ease-in-out infinite; }
+  #boot .fold i:nth-child(2) { background: var(--gold); animation-delay: 0.12s; }
+  #boot .fold i:nth-child(3) { background: #62aaa3; animation-delay: 0.24s; }
+  #boot .fold i:nth-child(4) { background: var(--red); animation-delay: 0.36s; }
+  @keyframes bootflip { 0%, 100% { transform: translateY(0) rotateX(0deg); opacity: 0.5; } 45% { transform: translateY(-12px) rotateX(180deg); opacity: 1; } }
+  #boot .msg { font-size: 16px; line-height: 1.6; margin: 0 0 6px; }
+  #boot .tip { font-size: 13px; color: #8a6f52; margin: 0; }
+  #boot.error .fold { display: none; }
+  #boot.error .tip { display: none; }
+  #boot.error .msg { color: var(--red); }
+
+  /* ---- touch: a paper stick on the left, a round action button on the right (coarse pointers only) ---- */
+  #stick, #act { display: none; }
+  @media (pointer: coarse) {
+    #stick { display: block; position: absolute; left: max(14px, env(safe-area-inset-left)); bottom: max(18px, env(safe-area-inset-bottom)); width: 112px; height: 112px;
+      border-radius: 50%; background: rgba(251, 244, 230, 0.5); border: 1.5px solid var(--line); box-shadow: 0 2px 0 rgba(59, 38, 22, 0.15); pointer-events: auto; touch-action: none; }
+    #stick i { position: absolute; left: 50%; top: 50%; width: 48px; height: 48px; margin: -24px 0 0 -24px; border-radius: 50%;
+      background: var(--paper); border: 1.5px solid var(--line); box-shadow: 0 2px 0 var(--line); will-change: transform; }
+    #act { display: block; position: absolute; right: max(14px, env(safe-area-inset-right)); bottom: max(28px, env(safe-area-inset-bottom)); width: 76px; height: 76px;
+      border-radius: 50%; font: inherit; font-size: 16px; color: #fff8ea; background: var(--red); border: 0; box-shadow: 0 3px 0 #9c2f24; pointer-events: auto; touch-action: none; }
+    #act.off { opacity: 0.35; }
+    #bubble { bottom: 140px; max-width: 92vw; font-size: 15px; }
+    .hint { bottom: auto; top: 56px; font-size: 13px; }
+  }
+
+  /* ---- small screens: the tools sit on the first row, the bar under them, the sheets use the whole width ---- */
+  @media (max-width: 760px) {
+    #tools { top: 8px; right: 8px; gap: 4px; }
+    #tools button { font-size: 12px; padding: 4px 9px; }
+    #bar { top: 44px; left: 8px; right: 8px; transform: none; justify-content: flex-start; border-radius: 14px; padding: 5px 10px; font-size: 13px; }
+    #bar b { display: none; }
+    #bar .sep { margin: 0 4px; }
+    #zone { font-size: 14px; }
+    #quiz { top: 86px; width: min(440px, 94vw); padding: 10px 12px 12px; }
+    #panel { top: 86px; left: 8px; right: 8px; width: auto; max-height: calc(100dvh - 150px); }
+    #cover .sheet { width: min(460px, 100%); padding: 18px 16px 20px; }
+    #cover h1 { font-size: 26px; }
+    #cover p { font-size: 15px; line-height: 1.6; }
+    #cover .sub { font-size: 13px; margin: 4px 0 10px; }
+    #levels { gap: 6px; }
+    #levels button { font-size: 13px; padding: 6px 7px 5px; }
+    #cover .big { font-size: 17px; padding: 9px 24px; }
+    #result .sheet { width: min(430px, 92vw); padding: 18px 16px 20px; }
+    .opt, .chip, .blk, .zone { font-size: 15px; padding: 8px 9px; }
+    .matchwrap { gap: 7px; }
+    .match .blk { font-size: 13px; }
+  }
 </style>
 <script type="importmap">
 { "imports": { "three": "./vendor/three/three.module.js", "papercraft/": "./vendor/" } }
@@ -131,6 +195,8 @@
   <div id="quiz" class="paper" hidden></div>
   <div id="panel" class="paper" hidden></div>
   <div id="result" hidden></div>
+  <div id="stick"><i></i></div>
+  <button id="act" class="off">对话</button>
 </div>
 
 <div id="cover">
@@ -148,6 +214,31 @@
   </div>
 </div>
 
-<script type="module" src="./scene.js"></script>
+<div id="boot">
+  <div class="card">
+    <h1>纸上小镇</h1>
+    <div class="sub">四六级英语漫游 · A Paper Town</div>
+    <div class="fold"><i></i><i></i><i></i><i></i></div>
+    <p class="msg" id="bootmsg">正在把纸片一张张立起来…</p>
+    <p class="tip">第一次打开要等十几秒，手机上会更久一点</p>
+  </div>
+</div>
+
+<script>
+(function () {
+  var boot = document.getElementById('boot'), msg = document.getElementById('bootmsg');
+  function fail(t) { boot.classList.add('error'); msg.textContent = t; var tip = boot.querySelector('.tip'); if (tip) tip.textContent = '刷新页面可以再试一次'; }
+  var probe = document.createElement('canvas').getContext('webgl2');
+  if (!probe) { fail('这个浏览器不支持 WebGL2，纸艺小镇跑不起来。请换用新版的 Chrome / Edge / Safari。'); return; }
+  // the opening card is on screen and moving before the heavy, blocking build starts
+  requestAnimationFrame(function () { requestAnimationFrame(function () {
+    import('./scene.js').then(function () {
+      requestAnimationFrame(function () { requestAnimationFrame(function () {
+        boot.classList.add('gone'); setTimeout(function () { boot.remove(); }, 700);
+      }); });
+    }).catch(function (e) { console.error(e); fail('小镇没能加载出来：网络或浏览器出了点问题，请刷新页面再试一次。'); });
+  }); });
+})();
+</script>
 </body>
 </html>
